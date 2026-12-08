@@ -56,11 +56,11 @@ test("older single-product requests still load", () => {
 test("the quotation lists each product, then matches the quotation calculator for the total", () => {
   const quote = cartQuotation([{ priceInr: 1000, quantity: 2 }, { priceInr: 500, quantity: 1 }], 30);
   assert.equal(quote.totalInr, 2500);
-  assert.equal(quote.productNPR, 4000);
-  assert.equal(quote.serviceNPR, 1200);
-  assert.equal(quote.totalNPR, 5200);
-  assert.match(quote.message, /^🛒 \*Products\*\n1\. INR 1,000 × 2 = INR 2,000\n2\. INR 500\n\n🇮🇳 INR 2,500 × 1\.6 = NPR 4,000 🇳🇵/);
-  assert.match(quote.message, /\*TOTAL = NPR 5,200\* \+ courier charge \(180\/kg\)/);
+  assert.equal(quote.productNPR, 4075);
+  assert.equal(quote.serviceNPR, 1223);
+  assert.equal(quote.totalNPR, 5298);
+  assert.match(quote.message, /^🛒 \*Products\*\n1\. INR 1,000 × 2 = INR 2,000\n2\. INR 500\n\n🇮🇳 INR 2,500 × 1\.63 = NPR 4,075 🇳🇵/);
+  assert.match(quote.message, /\*TOTAL = NPR 5,298\* \+ courier charge \(180\/kg\)/);
 });
 
 test("a single product with quantity 1 gives exactly the calculator's message", () => {
@@ -234,14 +234,14 @@ test("saving a cart recalculates the quotation from the known prices", () => {
   const { refreshQuote } = load("cart");
   const quote = { rate: 30, rateAuto: true, totalNPR: 1, advance: 500, quotedAt: 1 };
   const items = [{ productUrl: "https://a.in/1", quantity: 2, details: [], priceInr: 1299 }, { productUrl: "https://a.in/2", quantity: 1, details: [], priceInr: 799 }];
-  assert.deepEqual(refreshQuote(quote, items, 99), { rate: 30, rateAuto: true, totalNPR: 7066, advance: 500, quotedAt: 99 });
+  assert.deepEqual(refreshQuote(quote, items, 99), { rate: 30, rateAuto: true, totalNPR: 7198, advance: 500, quotedAt: 99 });
 });
 
 test("an automatic service fee is picked again; a chosen one is kept", () => {
   const { refreshQuote } = load("cart");
   const cheap = [{ productUrl: "https://a.in/1", quantity: 1, details: [], priceInr: 1000 }];
   assert.equal(refreshQuote({ rate: 30, rateAuto: true, totalNPR: 1 }, cheap, 0).rate, "below_1500_1000");
-  assert.equal(refreshQuote({ rate: 30, rateAuto: true, totalNPR: 1 }, cheap, 0).totalNPR, 2600);
+  assert.equal(refreshQuote({ rate: 30, rateAuto: true, totalNPR: 1 }, cheap, 0).totalNPR, 2630);
   assert.equal(refreshQuote({ rate: 25, totalNPR: 1 }, cheap, 0).rate, 25);
 });
 

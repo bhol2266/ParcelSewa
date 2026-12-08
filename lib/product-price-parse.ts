@@ -113,7 +113,7 @@ export function extractPrice(html: string): number | null {
 
 // ── Order total ────────────────────────────────────────────────────────────
 
-export const INR_TO_NPR = 1.6;
+export const INR_TO_NPR = 1.63;
 
 /** Commission option as stored on an order ("20%", or a flat NPR amount such as "800"). */
 export function commissionAmount(commission: unknown, nprProducts: number): number | null {
@@ -127,7 +127,7 @@ export function commissionAmount(commission: unknown, nprProducts: number): numb
     return flat ? Number(flat[1]) : null;
 }
 
-/** Expected order total in NPR (products x 1.6 + commission, courier excluded), matching the quotation calculator. */
+/** Expected order total in NPR (products x 1.63 + commission, courier excluded), matching the quotation calculator. */
 export function expectedTotal(inrProducts: number, commission: unknown): { npr: number; commission: number; total: number } | null {
     const npr = Math.round(inrProducts * INR_TO_NPR);
     const fee = commissionAmount(commission, npr);

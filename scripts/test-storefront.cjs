@@ -12,19 +12,19 @@ new Function("exports", "require", "module", code)(mod.exports, require, mod);
 const { calculateStorefrontEstimate: estimate, getDefaultServiceRate } = mod.exports;
 
 test("public estimate keeps flat NPR fees and converts shipping correctly", () => {
-  assert.deepEqual(estimate(1000, .5), { productNPR: 1600, serviceNPR: 1000, shippingNPR: 192, totalNPR: 2792 });
+  assert.deepEqual(estimate(1000, .5), { productNPR: 1630, serviceNPR: 1000, shippingNPR: 195.6, totalNPR: 2825.6 });
 });
 test("fee boundaries apply a flat fee below INR 2,000 and 30% from it", () => {
   assert.equal(estimate(1500, 1).serviceNPR, 1000);
   assert.equal(estimate(1999.99, 1).serviceNPR, 1000);
-  assert.equal(estimate(2000, 1).serviceNPR, 960);
-  assert.equal(estimate(10000, 1).serviceNPR, 4800);
-  assert.equal(estimate(20000, 1).serviceNPR, 9600);
-  assert.ok(Math.abs(estimate(20000.01, 1).serviceNPR - 9600.0048) < 0.00001);
+  assert.equal(estimate(2000, 1).serviceNPR, 978);
+  assert.ok(Math.abs(estimate(10000, 1).serviceNPR - 4890) < 0.00001);
+  assert.ok(Math.abs(estimate(20000, 1).serviceNPR - 9780) < 0.00001);
+  assert.ok(Math.abs(estimate(20000.01, 1).serviceNPR - 9780.00489) < 0.00001);
 });
 test("breakdown totals use the revised service fees for representative orders", () => {
-  for (const [price, weight, expected] of [[2499, 1, 5437.92], [10000, 2, 21136], [500, .25, 1968]]) {
-    assert.ok(Math.abs(estimate(price, weight).totalNPR - expected) < .000001);
+  for (const [price, weight, expected] of [[2499, 1, 5539.881], [10000, 2, 21532.3], [500, .25, 1986.15]]) {
+    assert.ok(Math.abs(estimate(price, weight).totalNPR - expected) < .00001);
   }
 });
 test("admin defaults match the same service tiers", () => {
@@ -49,11 +49,11 @@ const { calculateAdminQuotation: quote, commissionOptions } = quotationModule.ex
 
 test("admin quotes round NPR values and support retained manual rates", () => {
   const result = quote(2499.99, 30);
-  assert.equal(result.productNPR, 4000);
-  assert.equal(result.serviceNPR, 1200);
-  assert.equal(result.totalNPR, 5200);
-  assert.equal(quote(1000, "below_1500_1000").totalNPR, 2600);
-  assert.equal(quote(21000, 25).totalNPR, 42000);
+  assert.equal(result.productNPR, 4075);
+  assert.equal(result.serviceNPR, 1223);
+  assert.equal(result.totalNPR, 5298);
+  assert.equal(quote(1000, "below_1500_1000").totalNPR, 2630);
+  assert.equal(quote(21000, 25).totalNPR, 42788);
 });
 test("admin messages preserve the price and disclose additional courier charges", () => {
   for (const rate of [30, "below_1500_1000"]) {

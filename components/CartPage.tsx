@@ -9,7 +9,7 @@ import { db } from "@/lib/firebase/firebaseClient";
 import { logOrderActivity } from "@/lib/order-logs";
 import { brands } from "@/constants/brands";
 import { commissionOptions, type CommissionOption } from "@/lib/quotation-estimate";
-import { getDefaultServiceRate } from "@/lib/storefront-estimate";
+import { ESTIMATE_CONVERSION_RATE, getDefaultServiceRate } from "@/lib/storefront-estimate";
 import { fetchProductPriceViaExtension, fetchStoreImageViaExtension, hasExtension } from "@/lib/extension-client";
 import { fetchProductPriceViaClaude } from "@/lib/claude-price-client";
 import { SUPPORT_URL } from "@/lib/storefront";
@@ -76,13 +76,32 @@ export default function CartPage({ apiQuery, mobile, admin }: Props) {
   const replace = (updated: CartRequest) => setRequests(current => current?.map(r => (r.id === updated.id ? updated : r)) ?? null);
   const drop = (id: string) => setRequests(current => current?.filter(r => r.id !== id) ?? null);
 
+  // Team only: cancel every request in this cart so it starts empty. Orders already on the orders page stay there.
+  const [clearing, setClearing] = useState(false);
+  async function clearCart() {
+    const all = requests ?? [];
+    if (!all.length) return;
+    if (!window.confirm(`Clear this cart? All ${all.length} ${all.length === 1 ? "request" : "requests"} for +977 ${mobile} will be cancelled. Orders already created on the orders page are not deleted.`)) return;
+    setClearing(true);
+    try {
+      const results = await Promise.all(all.map(r => fetch(`/api/cart?${apiQuery}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id, cancel: true }) })
+        .then(response => (response.ok ? r.id : null)).catch(() => null)));
+      const done = results.filter((id): id is string => !!id);
+      setRequests(current => current?.filter(r => !done.includes(r.id)) ?? null);
+      if (done.length === all.length) toast.success("Cart cleared");
+      else toast.error(`Cleared ${done.length} of ${all.length}. Please try again.`);
+    } finally {
+      setClearing(false);
+    }
+  }
+
   return (
     <section className="storefront page-container inner-page cart-page">
       <Toaster position="top-center" />
       <header className="cart-header">
         <h1>{admin ? "Customer cart" : "Your cart"}</h1>
         {admin
-          ? <p className="small-note">+977 {mobile} · <span className="cart-admin-badge">Admin view</span></p>
+          ? <p className="small-note">+977 {mobile} · <span className="cart-admin-badge">Admin view</span>{requests && requests.length > 0 && <> · <button type="button" className="cart-cancel cart-clear" disabled={clearing} onClick={() => void clearCart()}>{clearing ? "Clearing…" : "Clear cart"}</button></>}</p>
           : <p className="small-note">Change products, quantities or details, then tap <strong>Save</strong>. Each order can be changed for 7 days after you send it.</p>}
       </header>
 
@@ -802,7 +821,7 @@ function QuoteBill({ request, changing }: { request: CartRequest; changing: bool
   return (
     <section className="cart-bill" aria-label="Your quotation">
       <div className="cart-bill-head"><h3>Your quotation</h3><span>{dateLabel(quote.quotedAt, true)}</span></div>
-      <div className="cart-bill-line"><span>Products · INR {bill.totalInr.toLocaleString("en-IN")} × 1.6</span><strong>{npr(bill.productNPR)}</strong></div>
+      <div className="cart-bill-line"><span>Products · INR {bill.totalInr.toLocaleString("en-IN")} × {ESTIMATE_CONVERSION_RATE}</span><strong>{npr(bill.productNPR)}</strong></div>
       <div className="cart-bill-line"><span>Service & handling · {bill.serviceLabel}</span><strong>{npr(bill.serviceNPR)}</strong></div>
       <div className="cart-bill-line is-total"><span>Total</span><strong>{npr(total)}</strong></div>
       {advance > 0 && <div className="cart-bill-line is-paid"><span>Advance paid</span><strong>− {npr(advance)}</strong></div>}

@@ -5,7 +5,7 @@ import { updateDoc, doc, deleteDoc, deleteField, Timestamp } from "firebase/fire
 import { db } from "@/lib/firebase/firebaseClient";
 import { fetchProductPriceViaExtension, fetchStoreImageViaExtension } from "@/lib/extension-client";
 import { fetchProductPriceViaClaude } from "@/lib/claude-price-client";
-import { expectedTotal } from "@/lib/product-price-parse";
+import { expectedTotal, INR_TO_NPR } from "@/lib/product-price-parse";
 import { isOrderAllReceived, isProductChecked, tickTheme } from "@/lib/product-checks";
 import { logOrderActivity } from "@/lib/order-logs";
 import { uploadProductImages, PRODUCT_IMAGE_ACCEPT } from "@/lib/upload-product-image";
@@ -872,7 +872,7 @@ export default function OrderCard({ order, refresh }: OrderProps) {
                                                 {check.diff !== 0 && ` (${check.diff > 0 ? "+" : ""}${check.diff.toLocaleString()})`}
                                             </p>
                                             <p className="opacity-80">
-                                                ₹{check.inrProducts.toLocaleString()} × 1.6 = {check.nprProducts.toLocaleString()} + commission {check.commission.toLocaleString()}
+                                                ₹{check.inrProducts.toLocaleString()} × {INR_TO_NPR} = {check.nprProducts.toLocaleString()} + commission {check.commission.toLocaleString()}
                                             </p>
                                             {Array.isArray(check.items) && check.items.length > 0 && (
                                                 <details className="mt-1.5 group/prices">

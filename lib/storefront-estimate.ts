@@ -1,4 +1,4 @@
-export const ESTIMATE_CONVERSION_RATE = 1.6;
+export const ESTIMATE_CONVERSION_RATE = 1.63;
 
 // The public estimate and admin default use the owner's current service tiers.
 /** Orders below this IC price pay a flat NPR 1,000 service fee; from it upward, 30%. */

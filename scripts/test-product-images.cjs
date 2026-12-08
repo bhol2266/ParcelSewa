@@ -127,8 +127,8 @@ test("price is read from structured data, Flipkart state, Amazon and meta tags",
     assert.equal(price.extractPrice("<html>blocked</html>"), null);
 });
 test("expected total matches the quotation calculator and excludes courier", () => {
-    assert.deepEqual(price.expectedTotal(1000, "20%"), { npr: 1600, commission: 320, total: 1920 });
-    assert.deepEqual(price.expectedTotal(1000, "800"), { npr: 1600, commission: 800, total: 2400 });
+    assert.deepEqual(price.expectedTotal(1000, "20%"), { npr: 1630, commission: 326, total: 1956 });
+    assert.deepEqual(price.expectedTotal(1000, "800"), { npr: 1630, commission: 800, total: 2430 });
     assert.equal(price.expectedTotal(1000, ""), null);
 });
 
@@ -155,7 +155,7 @@ test("expected total matches the quotation calculator for every commission optio
     const options = { "5%": 5, "10%": 10, "15%": 15, "20%": 20, "25%": 25, "30%": 30, "35%": 35, "40%": 40, "50%": 50 };
     const flats = { "Flat NPR 700": 700, "Flat NPR 800": 800, "Flat NPR 1000": 1000, "below_1500_800": 800, "below_1500_1000": 1000, "Below order IC 1500 (Flat NPR 800)": 800 };
     for (const inr of [1, 100, 499, 999.5, 1234.5, 1499, 5000, 12345, 99999.99, 0.3]) {
-        const npr = Math.round(inr * 1.6);
+        const npr = Math.round(inr * 1.63);
         for (const [text, rate] of Object.entries(options)) {
             assert.equal(price.expectedTotal(inr, text).total, npr + Math.round((npr * rate) / 100), `${text} on ${inr}`);
         }
