@@ -83,12 +83,16 @@ test("sending the form again updates products already in the cart and adds new o
     { productUrl: "https://amzn.in/d/a", quantity: 1, details: [], priceInr: 999 },
     { productUrl: "https://amzn.in/d/b", quantity: 1, details: [{ type: "size", label: "Size", value: "M" }] },
   ];
+  // Same link and details: the new quantity replaces the old one and the team's price stays.
+  // Same link with a different size: a separate product, added at the end like a new link.
   const merged = mergeItems(cart, [
+    { productUrl: "https://amzn.in/d/a", quantity: 3, details: [] },
     { productUrl: "https://amzn.in/d/b", quantity: 2, details: [{ type: "size", label: "Size", value: "L" }] },
     { productUrl: "https://amzn.in/d/c", quantity: 1, details: [] },
   ]);
   assert.deepEqual(merged, [
-    { productUrl: "https://amzn.in/d/a", quantity: 1, details: [], priceInr: 999 },
+    { productUrl: "https://amzn.in/d/a", quantity: 3, details: [], priceInr: 999 },
+    { productUrl: "https://amzn.in/d/b", quantity: 1, details: [{ type: "size", label: "Size", value: "M" }] },
     { productUrl: "https://amzn.in/d/b", quantity: 2, details: [{ type: "size", label: "Size", value: "L" }] },
     { productUrl: "https://amzn.in/d/c", quantity: 1, details: [] },
   ]);
