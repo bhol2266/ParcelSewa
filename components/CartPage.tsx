@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import OrderItemsEditor, { countPieces, emptyItem, fromEditorItems, toEditorItems, type EditorItem } from "@/components/OrderItemsEditor";
-import { canonicalItems, CART_DAYS, cartQuotation, commissionText, isValidUrl, nepalDate, orderDifferences, orderMarkOf, orderNotes, orderProducts, orderStoreName, ORDER_REQUESTS, productsInOrder, syncOrderProducts, visibleRequests, type CartRequest, type OrderedProduct } from "@/lib/cart";
+import { canonicalItems, CART_DAYS, cartQuotation, commissionText, isValidUrl, keptFromTeam, nepalDate, orderDifferences, orderMarkOf, orderNotes, orderProducts, orderStoreName, ORDER_REQUESTS, productsDiffer, productsInOrder, refreshQuote, syncOrderProducts, visibleRequests, type CartRequest, type OrderedProduct } from "@/lib/cart";
 import { addDoc, collection, deleteField, doc, getDoc, onSnapshot, query, serverTimestamp, Timestamp, updateDoc, where } from "firebase/firestore";
 import { db } from "@/lib/firebase/firebaseClient";
 import { logOrderActivity } from "@/lib/order-logs";
@@ -198,12 +198,18 @@ function RequestCard({ request, apiQuery, mobile, admin, quoteOnOpen = false, on
   const [autoPrice, setAutoPrice] = useState<AutoPrice | null>(() => (quoteOnOpen ? { token: 1, saveQuote: true } : null));
   const inFlight = useRef(false);
   const idPrefix = `cart-${request.id}`;
+  // A save shows as done at once: this holds what was sent until the server answers (then the answer replaces it,
+  // or on an error it is dropped and Save comes back with the edits still in the boxes).
+  const [pending, setPending] = useState<CartRequest | null>(null);
+  const shown = pending ?? request;
 
   // Both sides in the same field order (see canonicalItems), so an untouched cart never counts as changed.
-  const savedShape = useMemo(() => JSON.stringify([canonicalItems(request.items), request.customerName, request.deliveryLocation, request.notes]), [request]);
+  const savedShape = useMemo(() => JSON.stringify([canonicalItems(shown.items), shown.customerName, shown.deliveryLocation, shown.notes]), [shown]);
   const draft = JSON.stringify([canonicalItems(fromEditorItems(items)), customerName.trim(), deliveryLocation.trim(), notes.trim()]);
   const dirty = draft !== savedShape;
-  useUnsavedWarning(dirty);
+  // Team actions that read the saved cart wait until the server has it.
+  const busy = dirty || !!pending;
+  useUnsavedWarning(dirty || !!pending);
 
   // A save from elsewhere (the customer, the team, another tab) arrives live. With no unsaved edits here the boxes
   // simply show it; with unsaved edits they are kept and a warning offers the latest copy instead.
@@ -227,6 +233,14 @@ function RequestCard({ request, apiQuery, mobile, admin, quoteOnOpen = false, on
     if (problem) { toast.error(`Please ${problem}.`); return; }
     inFlight.current = true;
     setSaving(true);
+    // What the server will save: each product keeps the team's price and picture while its link is unchanged, and
+    // the quotation is worked out again when products or quantities changed.
+    const sent = fromEditorItems(items);
+    const priced = sent.map(item => { const match = request.items.find(old => old.productUrl === item.productUrl); return match ? { ...item, ...keptFromTeam(match) } : item; });
+    const requoted = request.quote && productsDiffer(request.items, priced) ? refreshQuote(request.quote, priced, Date.now()) ?? undefined : request.quote;
+    setPending({ ...request, items: priced, customerName: customerName.trim(), deliveryLocation: deliveryLocation.trim(), notes: notes.trim(), quote: requoted });
+    setJustSaved(true);
+    setConflict(false);
     try {
       const response = await fetch(`/api/cart?${apiQuery}`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
@@ -234,13 +248,13 @@ function RequestCard({ request, apiQuery, mobile, admin, quoteOnOpen = false, on
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
+        setPending(null); setJustSaved(false);
         toast.error(result.error === "expired" ? "This order can no longer be changed." : result.error || "Couldn’t save. Please try again.");
         return;
       }
       // Only the saved copy is replaced, so the boxes being edited are left alone; Save shows again on the next change.
       onSaved(result.request);
-      setJustSaved(true);
-      setConflict(false);
+      setPending(null);
       // Team: Save also brings the quotation up to date, in this page — fetching any missing prices first. (The
       // server already recalculated it when every price was known; this covers new products and first quotes.)
       const saved = result.request as CartRequest;
@@ -248,6 +262,7 @@ function RequestCard({ request, apiQuery, mobile, admin, quoteOnOpen = false, on
         setAutoPrice({ token: Date.now(), saveQuote: true });
       }
     } catch {
+      setPending(null); setJustSaved(false);
       toast.error("Couldn’t save. Check your connection and try again.");
     } finally {
       inFlight.current = false;
@@ -387,7 +402,7 @@ function RequestCard({ request, apiQuery, mobile, admin, quoteOnOpen = false, on
           {!admin && <span className="cart-expiry">Editable until {dateLabel(request.createdAt + CART_DAYS * 86_400_000)}</span>}
         </p>
         <div className="cart-request-actions">
-          {admin && <button type="button" className="cart-images-btn" disabled={!!fetchingImages || dirty} title={dirty ? "Save your changes first" : undefined} onClick={fetchImagesAndPrices}>{fetchingImages ? `Images ${fetchingImages}…` : "Fetch images & prices"}</button>}
+          {admin && <button type="button" className="cart-images-btn" disabled={!!fetchingImages || busy} title={busy ? "Save your changes first" : undefined} onClick={fetchImagesAndPrices}>{fetchingImages ? `Images ${fetchingImages}…` : "Fetch images & prices"}</button>}
           {request.ordered && !admin
             ? <span className="cart-confirmed">✓ Order confirmed</span>
             : <button type="button" className="cart-cancel" onClick={cancelRequest}>Cancel</button>}
@@ -397,7 +412,7 @@ function RequestCard({ request, apiQuery, mobile, admin, quoteOnOpen = false, on
       {admin && request.replaced?.map(old => (
         <div key={old.id} className="cart-replaced" role="status">
           <p><strong>Replaced an earlier cart.</strong> When the customer sent this request it replaced {old.requestId} (sent {dateLabel(old.createdAt, true)}, {old.itemCount} {old.itemCount === 1 ? "product" : "products"}, {old.totalQuantity} {old.totalQuantity === 1 ? "piece" : "pieces"}).</p>
-          <button type="button" disabled={!!merging || dirty} title={dirty ? "Save your changes first" : undefined} onClick={() => void mergeReplaced(old)}>{merging === old.id ? "Merging…" : "Merge its products in"}</button>
+          <button type="button" disabled={!!merging || busy} title={busy ? "Save your changes first" : undefined} onClick={() => void mergeReplaced(old)}>{merging === old.id ? "Merging…" : "Merge its products in"}</button>
         </div>
       ))}
 
@@ -444,10 +459,10 @@ function RequestCard({ request, apiQuery, mobile, admin, quoteOnOpen = false, on
         ) : justSaved && <p className="cart-save-status is-saved" role="status">✓ Saved</p>}
       </form>
 
-      {!admin && request.quote && <QuoteBill request={request} changing={dirty} />}
+      {!admin && shown.quote && <QuoteBill request={shown} changing={dirty} />}
 
       {/* Remounts with fresh price boxes when the products or quantities change. */}
-      {admin && <QuotePanel key={JSON.stringify(request.items.map(item => [item.productUrl, item.quantity]))} request={linked} mobile={mobile} unsaved={dirty} onSaved={r => onSaved(withSavedImages(r))} onImages={found => { void saveImages(found); }} orderDeleted={orderExists === false && !!request.orderId} orderData={orderExists === false ? null : order.data} autoPrice={autoPrice} onAutoPriceDone={() => setAutoPrice(null)} />}
+      {admin && <QuotePanel key={JSON.stringify(request.items.map(item => [item.productUrl, item.quantity]))} request={linked} mobile={mobile} unsaved={busy} onSaved={r => onSaved(withSavedImages(r))} onImages={found => { void saveImages(found); }} orderDeleted={orderExists === false && !!request.orderId} orderData={orderExists === false ? null : order.data} autoPrice={autoPrice} onAutoPriceDone={() => setAutoPrice(null)} />}
       {dirty && <div className="cart-save-spacer" aria-hidden="true" />}
     </article>
   );
