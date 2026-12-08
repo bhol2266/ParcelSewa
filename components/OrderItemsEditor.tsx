@@ -20,9 +20,11 @@ export type EditorItem = { key: number; productUrl: string; quantity: number; de
 let nextKey = 1;
 export const emptyItem = (key = nextKey++): EditorItem => ({ key, productUrl: "", quantity: 1, details: [] });
 
+// Saved products get keys from their position (negative, so they never meet the counter's), so a cart sent with the
+// page renders the same ids on the server and in the browser.
 export const toEditorItems = (items: CartItem[]): EditorItem[] =>
-  items.map(item => ({
-    key: nextKey++, productUrl: item.productUrl, quantity: item.quantity, details: item.details.map(d => ({ ...d, key: nextKey++ })),
+  items.map((item, i) => ({
+    key: -(i + 1), productUrl: item.productUrl, quantity: item.quantity, details: item.details.map((d, j) => ({ ...d, key: -((i + 1) * 1000 + j + 1) })),
     ...(item.imageUrl ? { imageUrl: item.imageUrl, imageOf: item.productUrl } : {}),
   }));
 

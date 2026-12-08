@@ -314,7 +314,7 @@ export function nepalDate(ms: number, withTime = false) {
   return new Date(ms).toLocaleString("en-GB", {
     timeZone: "Asia/Kathmandu", day: "numeric", month: "short",
     ...(withTime ? { hour: "numeric", minute: "2-digit", hour12: true } : {}),
-  });
+  }).replace(/\s/g, " "); // Node and browsers differ in the space before "am"; the server and browser must match.
 }
 
 type SavedQuote = { rate: CommissionOption; totalNPR: number; advance?: number; rateAuto?: boolean; [key: string]: unknown };

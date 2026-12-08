@@ -16,7 +16,7 @@ import { SUPPORT_URL } from "@/lib/storefront";
 import { productPageUrl } from "@/lib/product-page-url";
 import { commissionAmount } from "@/lib/product-price-parse";
 
-type Props = { apiQuery: string; mobile: string; admin: boolean };
+type Props = { apiQuery: string; mobile: string; admin: boolean; initialRequests?: CartRequest[] | null };
 
 // Dates are shown in Nepal time wherever the page is opened.
 const dateLabel = nepalDate;
@@ -44,8 +44,10 @@ function useUnsavedWarning(active: boolean) {
   }, [active]);
 }
 
-export default function CartPage({ apiQuery, mobile, admin }: Props) {
-  const [requests, setRequests] = useState<CartRequest[] | null>(null);
+export default function CartPage({ apiQuery, mobile, admin, initialRequests = null }: Props) {
+  // Sent with the page when the server could read it; the live listener below keeps it current.
+  const [requests, setRequests] = useState<CartRequest[] | null>(initialRequests);
+  const preloaded = initialRequests !== null;
   const [error, setError] = useState("");
   // Bumped after an order is created here, to load the cart again.
   const [reloadKey, setReloadKey] = useState(0);
@@ -65,13 +67,15 @@ export default function CartPage({ apiQuery, mobile, admin }: Props) {
         else setError(result.error === "expired" ? "This cart link has expired. Message us on WhatsApp to change your order." : "We couldn’t open this cart. Please use the link from your WhatsApp message.");
       })
       .catch(() => { if (active) setError("We couldn’t load your cart. Check your connection and try again."); });
+    // Nothing came with the page: ask the API straight away rather than waiting for the live connection to open.
+    if (!preloaded) void load();
     const stop = onSnapshot(
       query(collection(db, ORDER_REQUESTS), where("mobile", "==", `+977${mobile}`)),
       snap => { if (active) setRequests(visibleRequests(snap.docs.map(d => ({ id: d.id, data: d.data() })), admin)); },
       () => { if (!active || poll) return; void load(); poll = setInterval(load, 15000); },
     );
     return () => { active = false; stop(); if (poll) clearInterval(poll); };
-  }, [apiQuery, mobile, admin, reloadKey]);
+  }, [apiQuery, mobile, admin, reloadKey, preloaded]);
 
   const replace = (updated: CartRequest) => setRequests(current => current?.map(r => (r.id === updated.id ? updated : r)) ?? null);
   const drop = (id: string) => setRequests(current => current?.filter(r => r.id !== id) ?? null);
@@ -121,7 +125,7 @@ export default function CartPage({ apiQuery, mobile, admin }: Props) {
 // An empty cart takes the order right here: the number comes from the link. Save creates the order; after that it is
 // an ordinary cart.
 function NewRequestForm({ mobile, admin, onCreated }: { mobile: string; admin: boolean; onCreated: (created?: CartRequest) => void }) {
-  const [items, setItems] = useState<EditorItem[]>(() => [emptyItem()]);
+  const [items, setItems] = useState<EditorItem[]>(() => [emptyItem(0)]);
   const [name, setName] = useState("");
   const [deliveryLocation, setDeliveryLocation] = useState("");
   const [notes, setNotes] = useState("");

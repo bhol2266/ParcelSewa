@@ -3,6 +3,7 @@ import Link from "next/link";
 import CartPage from "@/components/CartPage";
 import { ADMIN_COOKIE } from "@/lib/admin-access";
 import { checkCartAccess } from "@/lib/cart-link";
+import { loadCartRequests } from "@/lib/cart-load";
 import { SUPPORT_URL } from "@/lib/storefront";
 
 export const metadata = {
@@ -30,5 +31,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     );
   }
 
-  return <CartPage apiQuery={`m=${access.mobile}`} mobile={access.mobile} admin={access.admin} />;
+  // The cart comes with the page, so it shows straight away instead of after the scripts load and the live
+  // connection opens. If this read fails, the page loads the cart itself as before.
+  const initialRequests = await loadCartRequests(access.mobile, access.admin).catch(() => null);
+  return <CartPage apiQuery={`m=${access.mobile}`} mobile={access.mobile} admin={access.admin} initialRequests={initialRequests} />;
 }

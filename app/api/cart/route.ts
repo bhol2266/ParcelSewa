@@ -3,8 +3,9 @@ import { randomInt } from "crypto";
 import { addDoc, collection, deleteField, doc, getDoc, getDocs, query, Timestamp, updateDoc, where } from "firebase/firestore";
 import { db } from "@/lib/firebase/firebaseClient";
 import { ADMIN_COOKIE, ADMIN_PASSWORD } from "@/lib/admin-access";
-import { cleanItems, editableRequest, sameProduct,refreshQuote, itemsOf, keptFromTeam, MAX_ITEMS, millis, mergeItems, ORDER_REQUESTS, productsDiffer, toCartRequest, totalPieces, visibleRequests, type CartItem } from "@/lib/cart";
+import { cleanItems, editableRequest, sameProduct,refreshQuote, itemsOf, keptFromTeam, MAX_ITEMS, millis, mergeItems, ORDER_REQUESTS, productsDiffer, toCartRequest, totalPieces, type CartItem } from "@/lib/cart";
 import { cartPath, checkCartAccess } from "@/lib/cart-link";
+import { loadCartRequests } from "@/lib/cart-load";
 import { nepalMobile } from "@/lib/track-auth";
 import { festivalCampaign } from "@/lib/storefront";
 
@@ -112,8 +113,7 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const who = access(req);
   if (!who.ok) return NextResponse.json({ error: who.reason }, { status: 400 });
-  const snap = await getDocs(query(collection(db, ORDER_REQUESTS), where("mobile", "==", `+977${who.mobile}`)));
-  const requests = visibleRequests(snap.docs.map(d => ({ id: d.id, data: d.data() })), who.admin);
+  const requests = await loadCartRequests(who.mobile, who.admin);
   return NextResponse.json({ mobile: who.mobile, admin: who.admin, requests }, { headers: noStore });
 }
 
