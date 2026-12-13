@@ -22,7 +22,7 @@ export function calculateAdminQuotation(amountINR: number, rate: CommissionOptio
     `Service & handling (${serviceLabel}): NPR ${serviceNPR.toLocaleString("en-IN")}`, "",
     `*TOTAL = NPR ${totalNPR.toLocaleString("en-IN")}* + courier charge (180/kg)`, "",
     "Product + customs & service handling. Courier charge is additional.",
-    "Estimated delivery time: up to 10 days (can be more in some cases).",
+    "Estimated delivery time: up to 12 days (can be more in some cases).",
     ...(amountINR < FLAT_FEE_LIMIT_INR ? ["", "Note: Below IC 2000, the service fee is a flat NPR 1,000. From IC 2000 and above, it is 30%."] : []),
   ].join("\n");
   return { productNPR, serviceNPR, totalNPR, serviceLabel, message };
