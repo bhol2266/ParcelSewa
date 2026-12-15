@@ -31,7 +31,7 @@ export type ProductTracking = {
 const INDIA_STEPS: [number, Omit<TrackingStep, "status" | "date" | "leg">][] = [
     [0, { key: "placed", title: "Order placed", detail: "We've received your order and payment details.", place: "ParcelSewa" }],
     [2, { key: "shipped", title: "Shipped by seller", detail: "Bought from the Indian store and moving through the courier network.", place: "India" }],
-    [5, { key: "near-border", title: "On the way to Raxaul border", detail: "Heading to our border facility. Some sellers take a little longer, up to 12-15 days.", place: "Bihar, India" }],
+    [5, { key: "near-border", title: "On the way to Raxaul border", detail: "Heading to our border facility. Some sellers take a little longer, up to 10 days.", place: "Bihar, India" }],
 ];
 
 // Days from reaching Raxaul to reaching the Birgunj hub.
