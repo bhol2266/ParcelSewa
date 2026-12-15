@@ -31,7 +31,7 @@ export type ProductTracking = {
 const INDIA_STEPS: [number, Omit<TrackingStep, "status" | "date" | "leg">][] = [
     [0, { key: "placed", title: "Order placed", detail: "We've received your order and payment details.", place: "ParcelSewa" }],
     [2, { key: "shipped", title: "Shipped by seller", detail: "Bought from the Indian store and moving through the courier network.", place: "India" }],
-    [5, { key: "near-border", title: "On the way to Raxaul border", detail: "Heading to our border facility. Some sellers take a little longer, up to 10 days.", place: "Bihar, India" }],
+    [5, { key: "near-border", title: "On the way to Raxaul border", detail: "Heading to our border facility. Some sellers take a little longer, up to 12-15 days.", place: "Bihar, India" }],
 ];
 
 // Days from reaching Raxaul to reaching the Birgunj hub.
@@ -101,8 +101,8 @@ export function trackProduct(order: any, index: number, now = new Date()): Produ
     steps.push(
         { key: "raxaul", title: "Received at Raxaul border", detail: "Your parcel is at our border facility, ready to cross into Nepal.", place: "Raxaul, India", leg: "border", date: borderAt, status: received ? "done" : "upcoming" },
         { key: "birgunj", title: "Crossed into Nepal, at Birgunj hub", detail: withCourier ? "Cleared the border and sorted for delivery to your address." : "Cleared the border and being prepared for delivery to your address.", place: "Birgunj, Nepal", leg: "nepal", date: crossed ? birgunjAt : null, status: crossed ? "done" : "upcoming" },
-        { key: "courier", title: "Parcel forwarded to Aramex courier", detail: delivered ? "Handed to Aramex Nepal for delivery to your address." : "Handed to Aramex Nepal. They deliver to your address in 5-7 days and may call you before delivery.", place: "Aramex Nepal", leg: "nepal", date: courierAt, status: withCourier ? "done" : "upcoming" },
-        { key: "home", title: delivered ? "Delivered to you" : "Delivery to your location", detail: delivered ? "Delivered to your address. Thank you for shopping with ParcelSewa!" : withCourier ? "Aramex is bringing it to your address, usually within 5-7 days." : "Out to your address once it leaves Birgunj.", place: order.address || "Your location, Nepal", leg: "home", date: doorAt, status: delivered ? "done" : "upcoming" },
+        { key: "courier", title: "Parcel forwarded to Aramex courier", detail: delivered ? "Handed to Aramex Nepal for delivery to your address." : "Handed to Aramex Nepal. They deliver to your address in 12-15 days and may call you before delivery.", place: "Aramex Nepal", leg: "nepal", date: courierAt, status: withCourier ? "done" : "upcoming" },
+        { key: "home", title: delivered ? "Delivered to you" : "Delivery to your location", detail: delivered ? "Delivered to your address. Thank you for shopping with ParcelSewa!" : withCourier ? "Aramex is bringing it to your address, usually within 12-15 days." : "Out to your address once it leaves Birgunj.", place: order.address || "Your location, Nepal", leg: "home", date: doorAt, status: delivered ? "done" : "upcoming" },
     );
 
     // The latest done step is the current one (unless everything is complete).
