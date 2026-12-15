@@ -8,7 +8,7 @@ type StatItem = {
 const stats: StatItem[] = [
   { value: "1k+", label: "Orders delivered" },
   { value: "4.8★", label: "Avg customer rating" },
-  { value: "12 Days", label: "Typical delivery time" },
+  { value: "12-15 Days", label: "Typical delivery time" },
 ];
 
 const UserRating: React.FC = () => {
